@@ -1,9 +1,14 @@
 use std::env;
 use std::path::{Path, PathBuf};
 
+// TODO: rework this to not be dependent on cargo build layout
 fn get_output_path() -> PathBuf {
-    // TODO: find a better path to this stuff
-    Path::new(&env::var("OUT_DIR").unwrap()).join("../../../deps")
+    let out_dir = env::var("OUT_DIR").unwrap();
+    let out_dir = Path::new(&out_dir);
+    let build_pos = out_dir.components().position(|c| c.as_os_str() == "build").unwrap();
+
+    let len = out_dir.ancestors().count();
+    out_dir.ancestors().nth(len - build_pos).unwrap().join("deps")
 }
 
 fn win_link_and_load() {
@@ -21,6 +26,7 @@ fn win_link_and_load() {
 
     // copy dll to OUT_DIR
     let out_path = get_output_path();
+    std::fs::create_dir_all(&out_path).unwrap();
 
     let dll_name = if arch == "x86_64" {
         "Processing.NDI.Lib.x64.dll"
@@ -51,6 +57,7 @@ fn linux_link_and_load() {
 
     // copy dll to OUT_DIR
     let out_path = get_output_path();
+    std::fs::create_dir_all(&out_path).unwrap();
     let mut lib_path =
         PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap()).join("thirdparty/Linux/Lib");
     let arch = env::var("CARGO_CFG_TARGET_ARCH").unwrap();
@@ -74,7 +81,8 @@ fn macos_link_and_load() {
 
     // copy dll to OUT_DIR
     let out_path = get_output_path();
-    let mut lib_path =
+    std::fs::create_dir_all(&out_path).unwrap();
+    let lib_path =
         PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap()).join("thirdparty/Macos/lib/macOS");
     let src = lib_path.join("libndi.dylib");
     let dst = Path::join(&out_path, "libndi.dylib");
